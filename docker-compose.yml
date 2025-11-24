@@ -1,0 +1,54 @@
+version: "3.9"
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: mon-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: monuser
+      RABBITMQ_DEFAULT_PASS: monpass
+    restart: unless-stopped
+
+  ws_server:
+    build:
+      context: .
+      dockerfile: Dockerfile.ws
+    container_name: mon-ws-server
+    environment:
+      RABBITMQ_URL: amqp://monuser:monpass@rabbitmq:5672/%2F
+      ENABLE_HTTP_FORWARD: "0"
+    depends_on:
+      - rabbitmq
+    ports:
+      - "9000:9000"
+
+  processor:
+    build:
+      context: .
+      dockerfile: Dockerfile.processor
+    container_name: mon-processor
+    environment:
+      RABBITMQ_URL: amqp://monuser:monpass@rabbitmq:5672/%2F
+      WS_SERVER_INGEST_URL: http://ws_server:9000/ingest
+      ENABLE_HTTP_FORWARD: "1"
+    depends_on:
+      - rabbitmq
+      - ws_server
+
+  producers:
+    build:
+      context: .
+      dockerfile: Dockerfile.producers
+    container_name: mon-producers
+    environment:
+      RABBITMQ_URL: amqp://monuser:monpass@rabbitmq:5672/%2F
+    depends_on:
+      - rabbitmq
+    command: >
+      python -m mon_producers.simulator
+        --num 6
+        --interval 2.2
+        --jitter 1.0
+        --duracion 60

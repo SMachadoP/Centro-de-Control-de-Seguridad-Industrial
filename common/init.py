@@ -1,0 +1,1 @@
+# Paquete para utilidades compartidas (modelos y reglas).

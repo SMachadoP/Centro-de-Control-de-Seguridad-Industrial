@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Centro de Control – Cuenca MON</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-soft: #111827;
+      --bg-card: #020617;
+      --border-soft: #1e293b;
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --brand: #38bdf8;
+      --verde: #22c55e;
+      --amarillo: #eab308;
+      --rojo: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1d283a 0, #020617 55%, #000 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 16px;
+    }
+
+    /* TOPBAR ---------------------------------------------------------- */
+    .topbar {
+      background: linear-gradient(90deg, #020617, #0f172a);
+      border-radius: 16px;
+      border: 1px solid var(--border-soft);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 30% 0, #38bdf8, #0f172a 55%, #020617 100%);
+      font-size: 22px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: .02em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .connection {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #6b7280;
+      box-shadow: 0 0 0 0 rgba(34,197,94,0.4);
+      transition: all .25s ease;
+    }
+
+    .status-dot.connected {
+      background: var(--verde);
+      box-shadow: 0 0 0 6px rgba(34,197,94,0.15);
+    }
+
+    .status-dot.disconnected {
+      background: #ef4444;
+      box-shadow: 0 0 0 6px rgba(239,68,68,0.2);
+    }
+
+    .connection small {
+      display: block;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    /* MAIN LAYOUT ----------------------------------------------------- */
+    .content {
+      display: grid;
+      grid-template-columns: 2fr 1.3fr;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    @media (max-width: 960px) {
+      .content {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* LEFT COLUMN: FEED ---------------------------------------------- */
+    .panel {
+      background: linear-gradient(145deg, rgba(15,23,42,0.98), #020617);
+      border-radius: 16px;
+      border: 1px solid var(--border-soft);
+      padding: 14px 14px 10px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.4);
+      min-height: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .filters {
+      display: inline-flex;
+      background: rgba(15,23,42,0.9);
+      border-radius: 999px;
+      padding: 2px;
+      border: 1px solid rgba(51,65,85,0.9);
+      overflow: hidden;
+    }
+
+    .filter-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all .2s ease;
+      white-space: nowrap;
+    }
+
+    .filter-btn.active {
+      background: linear-gradient(135deg, #38bdf8, #22c55e);
+      color: #0f172a;
+      font-weight: 600;
+    }
+
+    .filter-btn:hover:not(.active) {
+      color: #e5e7eb;
+      background: rgba(30,64,175,0.55);
+    }
+
+    .alert-list {
+      max-height: 68vh;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-top: 4px;
+    }
+
+    .empty-text {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .alert-card {
+      position: relative;
+      display: grid;
+      grid-template-columns: 24px 1fr auto;
+      gap: 8px;
+      padding: 10px 10px 9px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(51,65,85,0.9);
+      background: radial-gradient(circle at top left, rgba(56,189,248,0.14), rgba(15,23,42,0.9));
+      font-size: 13px;
+      animation: fadeIn .35s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .level-pill {
+      width: 6px;
+      border-radius: 999px;
+      background: #4b5563;
+      grid-row: span 2;
+    }
+
+    .alert-card.level-rojo .level-pill { background: var(--rojo); }
+    .alert-card.level-amarillo .level-pill { background: var(--amarillo); }
+    .alert-card.level-verde .level-pill { background: var(--verde); }
+
+    .alert-main { display: flex; flex-direction: column; gap: 3px; }
+
+    .alert-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .alert-title { font-weight: 600; font-size: 13px; }
+
+    .chip-tipo {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.6);
+      color: var(--text-muted);
+    }
+
+    .alert-message { color: var(--text-muted); font-size: 12px; }
+
+    .alert-meta {
+      text-align: right;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      align-items: flex-end;
+    }
+
+    .tag-sensor {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(55,65,81,0.9);
+      font-size: 10px;
+    }
+
+    .alert-location { font-size: 11px; color: #9ca3af; }
+
+    .valor-pill { font-weight: 500; }
+
+    .icon-sensor {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(148,163,184,0.6);
+    }
+
+    /* RIGHT COLUMN: SUMMARY ------------------------------------------ */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .card {
+      background: radial-gradient(circle at top, rgba(148,163,184,0.2), rgba(15,23,42,0.96));
+      border-radius: 14px;
+      border: 1px solid rgba(55,65,81,0.95);
+      padding: 10px 10px 9px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: .08em;
+    }
+
+    .card-value { font-size: 22px; font-weight: 600; }
+
+    .card-trend { font-size: 11px; color: var(--text-muted); }
+
+    .card[data-level="rojo"] { border-color: rgba(239,68,68,0.9); }
+    .card[data-level="amarillo"] { border-color: rgba(234,179,8,0.9); }
+    .card[data-level="verde"] { border-color: rgba(34,197,94,0.9); }
+
+    .last-alert { margin-top: 4px; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
+
+    .last-alert-title { font-weight: 600; font-size: 13px; }
+
+    .last-alert-meta { font-size: 11px; color: var(--text-muted); }
+
+    .type-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .type-chip {
+      font-size: 11px;
+      border-radius: 999px;
+      padding: 3px 7px;
+      border: 1px solid rgba(148,163,184,0.7);
+      background: rgba(15,23,42,0.9);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .type-chip-count { font-weight: 600; }
+
+    /* FOOTER --------------------------------------------------------- */
+    footer { font-size: 11px; color: var(--text-muted); text-align: right; padding: 0 4px; }
+    footer span { opacity: .8; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">🛡️</div>
+        <div>
+          <div class="brand-title">Centro de Control – Cuenca</div>
+          <div class="brand-sub">Monitoreo en tiempo real de parques industriales</div>
+        </div>
+      </div>
+
+      <div class="connection">
+        <div>
+          <div><strong id="status-text">Conectando…</strong></div>
+          <small id="status-subtext">ws://localhost:9000/ws</small>
+        </div>
+        <span class="status-dot" id="status-dot"></span>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="content">
+      <!-- LEFT: LIVE FEED -->
+      <section class="panel">
+        <div class="panel-header">
+          <div><div class="panel-title">Alertas en tiempo real</div></div>
+          <div class="filters" id="filter-group">
+            <button class="filter-btn active" data-filter="todos">Todas</button>
+            <button class="filter-btn" data-filter="rojo">Críticas</button>
+            <button class="filter-btn" data-filter="amarillo">Advertencias</button>
+            <button class="filter-btn" data-filter="verde">Normales</button>
+          </div>
+        </div>
+
+        <div class="alert-list" id="alert-list">
+          <p class="empty-text" id="empty-text">Aún no se han recibido alertas.</p>
+        </div>
+      </section>
+
+      <!-- RIGHT: SUMMARY -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Resumen de actividad</div>
+        </div>
+
+        <div class="summary-grid">
+          <div class="card">
+            <div class="card-header"><span>Total alertas</span></div>
+            <div class="card-value" id="count-total">0</div>
+            <div class="card-trend" id="trend-total">En espera de datos…</div>
+          </div>
+
+            <div class="card" data-level="rojo">
+              <div class="card-header"><span>Críticas</span></div>
+              <div class="card-value" id="count-rojo">0</div>
+              <div class="card-trend" id="trend-rojo">0% del total</div>
+            </div>
+
+            <div class="card" data-level="amarillo">
+              <div class="card-header"><span>Advertencias</span></div>
+              <div class="card-value" id="count-amarillo">0</div>
+              <div class="card-trend" id="trend-amarillo">0% del total</div>
+            </div>
+
+            <div class="card" data-level="verde">
+              <div class="card-header"><span>Normales</span></div>
+              <div class="card-value" id="count-verde">0</div>
+              <div class="card-trend" id="trend-verde">0% del total</div>
+            </div>
+
+            <div class="card" style="grid-column: span 3;">
+              <div class="card-header">
+                <span>Última alerta</span>
+                <span id="last-alert-level"></span>
+              </div>
+              <div class="last-alert" id="last-alert">
+                <div class="last-alert-title">Sin datos</div>
+                <div class="last-alert-meta">En cuanto llegue la primera alerta se mostrará aquí.</div>
+              </div>
+            </div>
+
+            <div class="card" style="grid-column: span 3;">
+              <div class="card-header"><span>Actividad por tipo de sensor</span></div>
+              <div class="type-chips" id="type-chips"></div>
+            </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Turno actual – todas las alertas se muestran en tiempo real (solo lectura).</span>
+    </footer>
+  </div>
+
+  <script>
+    // ========= CONFIGURACIÓN BÁSICA =========
+    const WS_URL = "ws://localhost:9000/ws";
+    const MAX_ALERTS = 80;
+
+    // Estado de contadores
+    const counters = {
+      total: 0,
+      rojo: 0,
+      amarillo: 0,
+      verde: 0,
+      porTipo: {}
+    };
+
+    // Referencias DOM
+    const statusDot = document.getElementById("status-dot");
+    const statusText = document.getElementById("status-text");
+    const statusSub = document.getElementById("status-subtext");
+
+    const alertList = document.getElementById("alert-list");
+    const emptyText = document.getElementById("empty-text");
+
+    const countTotal = document.getElementById("count-total");
+    const countRojo = document.getElementById("count-rojo");
+    const countAmarillo = document.getElementById("count-amarillo");
+    const countVerde = document.getElementById("count-verde");
+
+    const trendTotal = document.getElementById("trend-total");
+    const trendRojo = document.getElementById("trend-rojo");
+    const trendAmarillo = document.getElementById("trend-amarillo");
+    const trendVerde = document.getElementById("trend-verde");
+
+    const lastAlertContainer = document.getElementById("last-alert");
+    const lastAlertLevel = document.getElementById("last-alert-level");
+    const typeChips = document.getElementById("type-chips");
+
+    const filterGroup = document.getElementById("filter-group");
+    let activeFilter = "todos";
+
+    let ws;
+    let reconnectTimeout = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      setupFilters();
+      connectWebSocket();
+    });
+
+    // ========= CONEXIÓN WEBSOCKET =========
+    function connectWebSocket() {
+      clearTimeout(reconnectTimeout);
+      statusText.textContent = "Conectando…";
+      statusSub.textContent = WS_URL;
+      statusDot.classList.remove("connected", "disconnected");
+
+      ws = new WebSocket(WS_URL);
+
+      ws.addEventListener("open", () => {
+        statusText.textContent = "Conectado";
+        statusDot.classList.add("connected");
+        statusDot.classList.remove("disconnected");
+        trendTotal.textContent = "Recibiendo datos en tiempo real";
+      });
+
+      ws.addEventListener("message", (event) => {
+        try {
+          const data = JSON.parse(event.data);
+
+          // Ignorar mensajes de sistema (bienvenida / estado)
+          if (data.system) {
+            statusText.textContent = `Conectado (${data.connections || "?"} conexiones)`;
+            return;
+          }
+
+            handleAlert(data);
+        } catch (err) {
+          console.error("Error interpretando mensaje WS:", err, event.data);
+        }
+      });
+
+      ws.addEventListener("close", () => {
+        statusText.textContent = "Desconectado";
+        statusDot.classList.remove("connected");
+        statusDot.classList.add("disconnected");
+        trendTotal.textContent = "Intentando reconectar…";
+        reconnectTimeout = setTimeout(connectWebSocket, 3000);
+      });
+
+      ws.addEventListener("error", () => {
+        ws.close();
+      });
+    }
+
+    // ========= MANEJO DE ALERTAS =========
+    function handleAlert(alert) {
+      // Validación mínima
+      if (!alert || !alert.alerta || !alert.nivel || !alert.sensor_id || !alert.tipo) {
+        console.warn("Mensaje ignorado (faltan campos esperados):", alert);
+        return;
+      }
+
+      // 1) Actualizar contadores
+      counters.total++;
+      const nivel = alert.nivel;
+      if (counters[nivel] !== undefined) {
+        counters[nivel]++;
+      }
+
+      const tipo = alert.tipo || "desconocido";
+      if (!counters.porTipo[tipo]) {
+        counters.porTipo[tipo] = 0;
+      }
+      counters.porTipo[tipo]++;
+
+      updateCountersUI();
+      updateLastAlert(alert);
+
+      // 2) Agregar tarjeta al listado
+      addAlertCard(alert);
+    }
+
+    function updateCountersUI() {
+      const { total, rojo, amarillo, verde } = counters;
+      countTotal.textContent = total;
+      countRojo.textContent = rojo;
+      countAmarillo.textContent = amarillo;
+      countVerde.textContent = verde;
+
+      const pct = (n) => total === 0 ? 0 : Math.round((n / total) * 100);
+      trendRojo.textContent = pct(rojo) + "% del total";
+      trendAmarillo.textContent = pct(amarillo) + "% del total";
+      trendVerde.textContent = pct(verde) + "% del total";
+
+      // Chips por tipo
+      typeChips.innerHTML = "";
+      Object.entries(counters.porTipo)
+        .sort((a,b) => b[1] - a[1])
+        .forEach(([tipo, count]) => {
+          const chip = document.createElement("div");
+          chip.className = "type-chip";
+          chip.innerHTML = `<span>${iconForTipo(tipo)} ${escapeHtml(tipo)}</span>
+                            <span class="type-chip-count">${count}</span>`;
+          typeChips.appendChild(chip);
+        });
+    }
+
+    function updateLastAlert(alert) {
+      const fecha = formatTimestamp(alert.timestamp);
+      const nivelTexto = {
+        rojo: "Crítica",
+        amarillo: "Advertencia",
+        verde: "Normal"
+      }[alert.nivel] || alert.nivel;
+
+      lastAlertLevel.textContent = nivelTexto ? ("Nivel: " + nivelTexto) : "";
+      lastAlertContainer.innerHTML = `
+        <div class="last-alert-title">${iconForTipo(alert.tipo)} ${escapeHtml(alert.alerta || "Alerta")}</div>
+        <div>${escapeHtml(alert.mensaje || "")}</div>
+        <div class="last-alert-meta">
+          Sensor: <strong>${escapeHtml(alert.sensor_id || "N/D")}</strong>
+          • Tipo: <strong>${escapeHtml(alert.tipo || "desconocido")}</strong>
+          • Valor: <strong>${escapeHtml(String(alert.valor ?? "N/D"))}</strong><br/>
+          ${alert.parque_id ? "Parque: " + escapeHtml(alert.parque_id) + " • " : ""}
+          ${alert.ubicacion ? "Ubicación: " + escapeHtml(alert.ubicacion) + " • " : ""}
+          Hora: ${fecha}
+        </div>
+      `;
+    }
+
+    function addAlertCard(alert) {
+      if (emptyText) {
+        emptyText.remove();
+      }
+
+      const card = document.createElement("article");
+      const nivel = alert.nivel || "verde";
+
+      card.className = `alert-card level-${nivel}`;
+      card.dataset.level = nivel;
+
+      const fecha = formatTimestamp(alert.timestamp);
+      const tipo = alert.tipo || "desconocido";
+      const ubic = alert.ubicacion || "";
+      const parque = alert.parque_id || "";
+
+      card.innerHTML = `
+        <div class="level-pill"></div>
+        <div class="alert-main">
+          <div class="alert-title-row">
+            <div class="icon-sensor">${iconForTipo(tipo)}</div>
+            <div class="alert-title">${escapeHtml(alert.alerta || "Alerta")}</div>
+            <span class="chip-tipo">${escapeHtml(tipo)}</span>
+          </div>
+          <div class="alert-message">
+            ${escapeHtml(alert.mensaje || "")}
+            <span class="valor-pill">(${escapeHtml(String(alert.valor ?? "N/D"))})</span>
+            ${parque || ubic ? `<span class="alert-location">· ${escapeHtml([parque, ubic].filter(Boolean).join(" – "))}</span>` : ""}
+          </div>
+        </div>
+        <div class="alert-meta">
+          <span>${fecha}</span>
+          <span class="tag-sensor">Sensor ${escapeHtml(alert.sensor_id || "N/D")}</span>
+        </div>
+      `;
+
+      alertList.prepend(card);
+
+      applyFilterToCard(card, activeFilter);
+
+      // Limitar cantidad de tarjetas
+      const cards = alertList.querySelectorAll(".alert-card");
+      if (cards.length > MAX_ALERTS) {
+        alertList.removeChild(cards[cards.length - 1]);
+      }
+    }
+
+    // ========= FILTROS =========
+    function setupFilters() {
+      filterGroup.addEventListener("click", (ev) => {
+        const btn = ev.target.closest(".filter-btn");
+        if (!btn) return;
+        const filter = btn.dataset.filter;
+        if (!filter) return;
+
+        activeFilter = filter;
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        const cards = alertList.querySelectorAll(".alert-card");
+        cards.forEach(card => applyFilterToCard(card, filter));
+      });
+    }
+
+    function applyFilterToCard(card, filter) {
+      if (filter === "todos") {
+        card.style.display = "";
+        return;
+      }
+      const nivel = card.dataset.level;
+      card.style.display = (nivel === filter) ? "" : "none";
+    }
+
+    // ========= UTILIDADES =========
+    function formatTimestamp(ts) {
+      if (!ts) return "N/D";
+      try {
+        const date = new Date(ts);
+        if (isNaN(date.getTime())) return ts;
+        return date.toLocaleString("es-EC", {
+          hour12: false,
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+      } catch {
+        return String(ts);
+      }
+    }
+
+    function iconForTipo(tipo) {
+      switch ((tipo || "").toLowerCase()) {
+        case "temperatura": return "🌡️";
+        case "puerta": return "🚪";
+        case "alarma_manual": return "🚨";
+        case "movimiento": return "🎯";
+        case "vibracion": return "📳";
+        case "humo": return "💨";
+        default: return "⚙️";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/`/g, "&#96;");
+    }
+  </script>
+</body>
+</html>

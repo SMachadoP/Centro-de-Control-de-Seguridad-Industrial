@@ -1,0 +1,1 @@
+# Servidor WebSocket para difusión de alertas en tiempo real.
